@@ -1,0 +1,3 @@
+.streamlit/secrets.toml
+scorecard.db
+__pycache__/
