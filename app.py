@@ -416,7 +416,12 @@ def render_sign_in(qa):
         if not qa:
             st.info("Agent sign-in isn't available yet. The QA app connection hasn't been set up.")
         else:
-            names = sorted({a["name"] for a in qa["agents"] if a.get("name") and not str(a["id"]).startswith("test-")},
+            try:
+                roster = [a for a in load_scorecard()[0] if a.get("active", True)]
+            except Exception:  # noqa: BLE001
+                roster = []
+            linked = {str(q["id"]) for a in roster if (q := qa_identity(a, qa["agents"]))}
+            names = sorted({a["name"] for a in qa["agents"] if a.get("name") and str(a["id"]) in linked},
                            key=str.lower)
             with st.form("agent_login"):
                 st.caption("Use the same name and password as your QA app My Dashboard.")
