@@ -248,6 +248,28 @@ def chip(v):
 # ---------------------------------------------------------------------------
 # Sidebar: filters and editor unlock
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Viewer gate: when VIEWER_PASSWORD is set, nothing shows until it (or the
+# editor password) is entered.
+# ---------------------------------------------------------------------------
+_viewer_pw = st.secrets.get("VIEWER_PASSWORD") if _has_secrets() else None
+_editor_pw = st.secrets.get("EDITOR_PASSWORD") if _has_secrets() else None
+if _viewer_pw and not (st.session_state.get("viewer") or st.session_state.get("editor")):
+    st.title("ZEVO Agent Scorecard")
+    with st.form("viewer_login"):
+        _pw = st.text_input("Password", type="password")
+        if st.form_submit_button("Open scorecards", type="primary"):
+            if hmac.compare_digest(_pw, str(_viewer_pw)):
+                st.session_state.viewer = True
+                st.rerun()
+            elif _editor_pw and hmac.compare_digest(_pw, str(_editor_pw)):
+                st.session_state.viewer = True
+                st.session_state.editor = True
+                st.rerun()
+            else:
+                st.error("Wrong password.")
+    st.stop()
+
 store, backend = get_store()
 try:
     agents, scores = load_data()

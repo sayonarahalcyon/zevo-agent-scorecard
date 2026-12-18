@@ -29,6 +29,10 @@ create table if not exists public.scores (
 alter table public.agents enable row level security;
 alter table public.scores enable row level security;
 
+-- Let the server-side service_role key reach the tables through the API.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.agents, public.scores to service_role;
+
 -- Starting roster
 insert into public.agents (name, team, team_lead)
 values ('Aga', 'Garron''s Angels', 'Kristine Lariosa');
