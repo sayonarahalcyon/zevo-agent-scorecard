@@ -2,3 +2,4 @@ streamlit>=1.46
 supabase>=2.10
 pandas>=2.2
 altair>=5.4
+bcrypt>=4.1

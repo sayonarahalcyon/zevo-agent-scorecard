@@ -6,7 +6,9 @@ create table if not exists public.agents (
   team        text,
   team_lead   text,
   active      boolean not null default true,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  qa_agent_id text,   -- id of this agent in the QA app's agents table
+  qa_aliases  text    -- comma-separated older names used in QA audits
 );
 
 create table if not exists public.scores (

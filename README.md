@@ -1,30 +1,45 @@
 # ZEVO Agent Scorecard (Streamlit)
 
-Monthly CS agent scorecards using the Zevo Customer Support Scorecard weights: QA 60%, CSAT 25%, Ticket Handling Time 5%, Schedule Adherence 5%, Slack House Rules Adherence 5%. Passing score is 80%.
+Monthly CS agent scorecards using the Zevo Customer Support Scorecard weights: QA 60%, CSAT 25%, Ticket Handling Time 5%, Schedule Adherence 5%, Slack House Rules Adherence 5%. Passing score is 80%. Each quarter rolls up the scored months.
 
-Viewers enter the viewer password to see the Team overview and Agent scorecard tabs. Kristine signs in with the editor password (on the login screen or in the sidebar) to unlock the Enter scores and Roster tabs.
+## Where the numbers come from
 
-## 1. Set up Supabase
+- **QA** comes from the ZEVO QA app automatically: the average total score of the agent's non-test QA audits in that month. This is the same "Avg Score" the QA app's My Dashboard shows for a monthly period. AUTO FAIL audits count at their stored score, as they do in the QA app. A manager can override QA for a month in Enter scores.
+- **CSAT, Ticket Handling Time, Schedule Adherence, Slack House Rules** are entered monthly by the manager.
+- The overall score appears once all five ratings are in. Until then the month shows as Incomplete.
 
-1. Create a project at supabase.com (free tier is enough).
-2. Open SQL Editor, paste the contents of `schema.sql`, and run it. This creates the `agents` and `scores` tables, locks them with row level security, and adds Aga to the roster.
-3. Go to Project Settings > API and copy the Project URL and the `service_role` key.
+The app only reads the QA app. It never writes to it.
 
-## 2. Deploy on Streamlit Community Cloud
+## Who sees what
 
-1. Push this folder to a GitHub repo (public is fine; secrets never go in the repo). `.gitignore` keeps secrets out of it.
-2. At share.streamlit.io, click Create app, pick the repo, and set the main file to `app.py`.
-3. Under Advanced settings > Secrets, paste:
+| Sign-in | How | Sees |
+|---|---|---|
+| Agent | Name + QA app My Dashboard password | Only their own scorecard |
+| Team lead | Name + QA app Team Lead Dashboard password | Their own agents (QA app team assignment, or Team lead on the scorecard roster), read-only |
+| Manager | EDITOR_PASSWORD | Everyone, plus Enter scores and Roster |
+| Manager (view only) | VIEWER_PASSWORD (optional) | Everyone, read-only |
+
+Agent and team lead passwords are managed in the QA app (QA Log > Manage agents / Manage team leads). Five wrong passwords lock sign-in for 60 seconds.
+
+## Linking agents to the QA app
+
+Each roster agent is linked to a QA app account by `qa_agent_id`, or by matching name when that's empty. The Roster tab shows each agent's linked QA account. If an agent's older audits were logged under a different name, add it under **Old QA names** (comma-separated) so those audits count too.
+
+## Setup
+
+1. **Supabase (scorecard):** run `schema.sql` in a new project's SQL Editor. Existing install: run `sql/2026_12_18_link_qa_app.sql`.
+2. **Streamlit Community Cloud:** create an app from this repo, main file `app.py`, and set these Secrets:
 
    ```toml
-   SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co"
-   SUPABASE_KEY = "YOUR-SERVICE-ROLE-KEY"
-   EDITOR_PASSWORD = "choose-a-strong-password"
-   VIEWER_PASSWORD = "password-for-team-leads"
+   SUPABASE_URL = "https://YOUR-SCORECARD-REF.supabase.co"
+   SUPABASE_KEY = "SCORECARD-SERVICE-ROLE-KEY"
+   EDITOR_PASSWORD = "manager-password"
+   VIEWER_PASSWORD = "optional-view-only-password"
+   QA_SUPABASE_URL = "https://YOUR-QA-REF.supabase.co"
+   QA_SUPABASE_KEY = "QA-APP-KEY"
    ```
-4. Deploy. Send Kristine the app link and the editor password separately.
 
-Leave VIEWER_PASSWORD out to let anyone with the link view scores.
+Without the QA settings, QA is entered by hand and only manager sign-in works.
 
 ## Run locally
 
@@ -33,10 +48,6 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Without Supabase secrets, the app falls back to a local `scorecard.db` SQLite file and shows a "Local editor mode" toggle, which is handy for testing.
+Without Supabase secrets the app uses a local `scorecard.db` SQLite file and offers a local editor mode.
 
-## How scores are calculated
-
-Overall score = sum of (weight x rating) across the five categories. The quarter rollup averages whichever months in that quarter have been scored. Each saved entry stores the weights used at the time, so if weights change later, past scores keep their original math.
-
-To change weights or the passing score, edit `METRICS` and `PASSING` at the top of `app.py`.
+To change weights or the passing score, edit `METRICS` and `PASSING` at the top of `app.py`. Saved entries keep the weights they were scored with.
